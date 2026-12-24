@@ -1,4 +1,5 @@
 import os
+import time
 
 from dotenv import load_dotenv
 from google import genai
@@ -6,7 +7,7 @@ from google.genai import types
 
 from agent.checkpoint import ask_human, run_tool
 from agent.stop_rule import StopRule
-from agent.tools import TOOLS
+from agent.tools import TOOLS, call_tool
 
 load_dotenv()
 
@@ -14,6 +15,8 @@ load_dotenv()
 INPUT_PRICE = 0.30 / 1_000_000
 OUTPUT_PRICE = 2.50 / 1_000_000
 MAX_OUTPUT_TOKENS = 2000
+MODEL_TIMEOUT = 30_000  # milliseconds to wait for one answer from Gemini
+MAX_MODEL_FAILURES = 3
 MAX_STEP_COST = 5000 * INPUT_PRICE + MAX_OUTPUT_TOKENS * OUTPUT_PRICE
 
 INSTRUCTIONS = """You review job applicants. Use one tool at a time, in this order:
@@ -54,7 +57,8 @@ def describe_tools():
 
 def ask_gemini(messages):
     """Send the whole conversation to Gemini and get its next move."""
-    with genai.Client(api_key=os.environ["GEMINI_API_KEY"]) as client:
+    options = types.HttpOptions(timeout=MODEL_TIMEOUT)
+    with genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=options) as client:
         return client.models.generate_content(
             model=os.environ["GEMINI_MODEL"],
             contents=messages,
@@ -72,8 +76,10 @@ def real_cost(usage):
     return (usage.prompt_token_count or 0) * INPUT_PRICE + output * OUTPUT_PRICE
 
 
-def run_agent(applicant_id, ask=ask_human, ask_model=ask_gemini, rule=None):
+def run_agent(applicant_id, ask=ask_human, ask_model=ask_gemini, rule=None,
+              call=call_tool, wait=2):
     rule = rule or StopRule()
+    failures = 0  # how many times Gemini did not answer
     path = []  # every tool call, in order. We need it for the evaluation
     task = f"Review applicant {applicant_id}."
     messages = [types.Content(role="user", parts=[types.Part(text=task)])]
@@ -87,7 +93,12 @@ def run_agent(applicant_id, ask=ask_human, ask_model=ask_gemini, rule=None):
         try:
             response = ask_model(messages)
         except Exception as e:
-            return finish("failed", f"The AI model is not available ({type(e).__name__}: {e})")
+            failures += 1
+            if failures == MAX_MODEL_FAILURES:
+                return finish("failed", f"The AI model is not available ({type(e).__name__}: {e})")
+            print(f"Step {rule.steps}: Gemini did not answer ({type(e).__name__}), trying again")
+            time.sleep(wait)
+            continue  # a retry uses one step, so it can never go on forever
         rule.add_cost(real_cost(response.usage_metadata))
 
         # DONE: no tool wanted, so this is the final sentence
@@ -100,17 +111,17 @@ def run_agent(applicant_id, ask=ask_human, ask_model=ask_gemini, rule=None):
         # ACT: run the first tool only. OBSERVE: send back the result
         messages.append(response.candidates[0].content)
         results = []
-        for number, call in enumerate(calls):
+        for number, request in enumerate(calls):
             if number == 0:
-                args = dict(call.args or {})
-                print(f"Step {rule.steps}: {call.name} {args}")
-                output = run_tool(call.name, args, ask, only_applicant=applicant_id)
+                args = dict(request.args or {})
+                print(f"Step {rule.steps}: {request.name} {args}")
+                output = run_tool(request.name, args, ask, applicant_id, call)
                 print("   result:", output)
-                path.append({"tool": call.name, "args": args, "ok": output["ok"]})
+                path.append({"tool": request.name, "args": args, "ok": output["ok"]})
             else:
                 output = {"ok": False, "error": "Not run. Use one tool at a time."}
             results.append(types.Part(function_response=types.FunctionResponse(
-                id=call.id, name=call.name, response=output)))
+                id=request.id, name=request.name, response=output)))
         messages.append(types.Content(role="user", parts=results))
 
     return finish("stopped", rule.reason)

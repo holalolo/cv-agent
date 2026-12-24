@@ -28,8 +28,9 @@ def is_valid(name, args):
         return False
 
 
-def run_tool(name, args, ask=ask_human, only_applicant=None):
-    """The agent must use this function, never call_tool directly."""
+def run_tool(name, args, ask=ask_human, only_applicant=None, call=call_tool):
+    """The agent must use this function, never call_tool directly.
+    The tests can replace call with a broken version to see what happens."""
     start = time.perf_counter()
     approved = None
     target = args.get("applicant_id")
@@ -44,7 +45,7 @@ def run_tool(name, args, ask=ask_human, only_applicant=None):
         if approved is False:
             output = {"ok": False, "error": "The human said no. Do not try again. Finish now."}
         else:
-            output = call_tool(name, args)
+            output = call(name, args)
 
     log_call(name, args, output, time.perf_counter() - start, approved)
     return output
