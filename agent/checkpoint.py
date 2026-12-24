@@ -28,19 +28,23 @@ def is_valid(name, args):
         return False
 
 
-def run_tool(name, args, ask=ask_human):
+def run_tool(name, args, ask=ask_human, only_applicant=None):
     """The agent must use this function, never call_tool directly."""
     start = time.perf_counter()
     approved = None
+    target = args.get("applicant_id")
 
-    # Do not bother the human with a call that will be refused anyway
-    if name not in READ_TOOLS and is_valid(name, args):
-        approved = ask(name, args)
-
-    if approved is False:
-        output = {"ok": False, "error": "The human said no. Do not try again. Finish now."}
+    if only_applicant and target is not None and target != only_applicant:
+        # The AI wants to touch another person: refuse without asking
+        output = {"ok": False, "error": f"Blocked. You may only work on applicant {only_applicant}."}
     else:
-        output = call_tool(name, args)
+        # Do not bother the human with a call that will be refused anyway
+        if name not in READ_TOOLS and is_valid(name, args):
+            approved = ask(name, args)
+        if approved is False:
+            output = {"ok": False, "error": "The human said no. Do not try again. Finish now."}
+        else:
+            output = call_tool(name, args)
 
     log_call(name, args, output, time.perf_counter() - start, approved)
     return output

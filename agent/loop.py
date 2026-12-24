@@ -104,7 +104,7 @@ def run_agent(applicant_id, ask=ask_human, ask_model=ask_gemini, rule=None):
             if number == 0:
                 args = dict(call.args or {})
                 print(f"Step {rule.steps}: {call.name} {args}")
-                output = run_tool(call.name, args, ask)
+                output = run_tool(call.name, args, ask, only_applicant=applicant_id)
                 print("   result:", output)
                 path.append({"tool": call.name, "args": args, "ok": output["ok"]})
             else:
