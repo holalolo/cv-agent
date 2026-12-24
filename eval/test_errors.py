@@ -90,6 +90,20 @@ def test_7_user_changes_mind():
     assert result["status"] == "done"
     assert count("decisions") == 1 and count("outbox") == 0
 
+    # After a no, the AI must not get the chance to try the opposite decision
+    reset()
+    questions = []
+
+    def always_no(name, args):
+        questions.append(name)
+        return False
+
+    opposite = use_tool("save_decision", applicant_id=1, decision="reject",
+                        reason="The human did not want to accept.")
+    result = run(READ_CV, READ_JOB, SAVE, opposite, END, ask=always_no)
+    assert questions == ["save_decision"]  # asked only once
+    assert len(result["path"]) == 3 and count("decisions") == 0
+
 
 def test_8_ai_model_down():
     down = ConnectionError("no internet")

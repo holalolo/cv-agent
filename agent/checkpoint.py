@@ -43,7 +43,7 @@ def run_tool(name, args, ask=ask_human, only_applicant=None, call=call_tool):
         if name not in READ_TOOLS and is_valid(name, args):
             approved = ask(name, args)
         if approved is False:
-            output = {"ok": False, "error": "The human said no. Do not try again. Finish now."}
+            output = {"ok": False, "refused": True, "error": "The human said no."}
         else:
             output = call(name, args)
 
