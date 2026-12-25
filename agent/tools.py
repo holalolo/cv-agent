@@ -77,9 +77,14 @@ def save_decision(conn, args):
     return {"status": "saved"}
 
 
+AI_NOTICE = (
+    " An AI system helped to review your application, and a person approved the decision."
+    " You can reply to ask for an explanation or a new review by a person."
+)
+
 EMAILS = {
-    "accept": "Thank you for applying. We would like to invite you to an interview.",
-    "reject": "Thank you for applying. We will not continue with your application.",
+    "accept": "Thank you for applying. We would like to invite you to an interview." + AI_NOTICE,
+    "reject": "Thank you for applying. We will not continue with your application." + AI_NOTICE,
 }
 
 

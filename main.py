@@ -15,6 +15,9 @@ if not os.getenv("GEMINI_API_KEY") or not os.getenv("GEMINI_MODEL"):
 if not DB_PATH.exists():
     reset()  # first run on this computer: create the sandbox
 
+print("NOTICE: this is an AI agent. It can make mistakes and it only recommends.")
+print("Read the CV and the job rules yourself before you type yes.\n")
+
 result = run_agent(int(sys.argv[1]))
 
 print("\n--- RESULT ---")
