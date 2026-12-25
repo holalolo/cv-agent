@@ -1,6 +1,7 @@
 # CV Screening Agent
 
 Project 3, The Operator. CS496 AI Engineering, Fall 2026.
+Team: Elaa Baccouchi and Amir Fourati.
 
 This agent reads the CV of an applicant and the rules of the job. It recommends accept or reject,
 asks a human for approval, saves the decision, and puts an email in a fake outbox.
@@ -53,6 +54,7 @@ The agent repeats this loop: ask the stop rule, let Gemini choose a tool, run th
 
 - **Stop rule:** at most 8 steps and $0.05 per task.
 - **Human checkpoint:** every write needs the word `yes`. A no ends the task.
+- **Applicant lock:** the agent can only work on the applicant of the task.
 - **Idempotent writes:** the same write done twice changes nothing the second time.
 
 ## Results
@@ -81,10 +83,48 @@ Gemini can answer differently another time. All the details are in `eval/results
 - `eval/`: scenarios, evaluation, tests, results
 - `errors.md`: error taxonomy
 - `threat_model.md`: injection through tool output
+- `ai_act_review.md`: review against the EU AI Act
+- `Project3-theOperatorReport.pdf`: the project report
 - `postmortem.md`: what went wrong and what we learned
 
 ## Contributions
 
-- YOUR NAME: WHAT YOU REALLY DID
+**Elaa Baccouchi: the agent, its reliability, and the release**
 
-Claude, an AI assistant, helped to write the code and the documents.
+- Stop rule (8 steps, $0.05 per task) and its test
+- Log of every tool call
+- Gemini connection and API key in `.env`
+- Agent loop
+- Locking the agent to one applicant
+- Error handling, retries, and tests for 9 types of error
+- Fixing the 2 evaluation failures
+- Second evaluation run (36 of 36)
+- Documents (README, error taxonomy, threat model, AI Act review, report, postmortem)
+- Fixing package versions, pushing to GitHub, and testing a clean copy
+
+**Amir Fourati: the sandbox, tools, and evaluation**
+
+- Project structure, virtual environment, and Git
+- SQLite sandbox and reset command
+- The 4 tools
+- Strict inputs, clear errors, and idempotent writes
+- Human checkpoint (`yes` before every write)
+- Trick CVs for prompt injection
+- Building the 36 evaluation scenarios
+- First evaluation run (34 of 36)
+- AI notices for the EU AI Act
+
+**Who presents each part in the demo**
+
+| Elaa Baccouchi | Amir Fourati |
+|---|---|
+| Project idea and architecture | Injection attacks and applicant lock |
+| Sandbox and reset | Error handling and recovery |
+| Stop rule and its proof | Evaluation, the two failures, and the fixes |
+| Tools and strict inputs | Threat model |
+| Human approval and log | Cost model |
+| Agent loop with Gemini | EU AI Act review |
+
+**AI assistance**
+
+We used Claude to help us with the code.
